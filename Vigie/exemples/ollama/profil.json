@@ -1,0 +1,13 @@
+{
+  "name": "Conversion de température",
+  "project": ".",
+  "command": ["make", "test"],
+  "test_every_s": 300,
+  "timeout_s": 40,
+  "sandbox": "bubblewrap",
+  "code": {
+    "file": "convertir.cpp",
+    "model": "qwen2.5-coder:7b",
+    "max_trials": 2
+  }
+}

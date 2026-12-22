@@ -1,0 +1,14 @@
+{
+  "name": "Acquisition C++",
+  "project": ".",
+  "command": ["make", "test"],
+  "sample_s": 2,
+  "test_every_s": 180,
+  "timeout_s": 30,
+  "tune": {
+    "file": "acquisition.json",
+    "key": "capacite",
+    "values": [16, 24, 32, 40, 48, 56, 64],
+    "max_trials": 6
+  }
+}

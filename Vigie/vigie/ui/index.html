@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Vigie · Supervision Linux</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235ee4bc'/%3E%3Cpath d='M4 10l8 14 7-17 4 10h5' stroke='%23071818' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="var(--brand)"/><path d="M5 11l9 16 7-19 4 11h6" stroke="#09201e" stroke-width="3.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Vigie</div>
+<nav aria-label="Navigation principale" id="nav"></nav>
+<div class="tools"><span id="live" role="status">Connexion…</span><button class="plain icon" id="theme" data-do="theme" aria-label="Changer le thème" title="Changer le thème"></button><button class="plain icon" id="export" data-do="export" aria-label="Exporter le rapport" title="Exporter le rapport"></button></div>
+</div></header>
+<main class="wrap" id="main">
+<div class="intro"><div><div class="titleline"><h1 id="title">Vue d’ensemble</h1><span id="mode"></span></div><div id="subtitle"></div></div><div id="actions" class="row"></div></div>
+<div id="notice" role="alert" hidden></div>
+<section id="overview">
+<div id="cards" class="cards"></div>
+<div class="grid">
+<article class="chart panel"><div class="heading"><h2>Ressources système</h2><div id="ranges" class="ranges"></div></div>
+<div class="legend" id="legend"></div>
+<div id="plot"><svg id="chart" role="img" aria-label="Utilisation des ressources en pourcentage"></svg><div id="tooltip" hidden></div></div>
+</article>
+<article class="panel analysis"><div class="heading"><h2 id="analysisTitle">Détection d’anomalies</h2><span class="tag subtle">k-NN</span></div>
+<div id="analysis"></div></article>
+</div>
+<div class="grid lower">
+<article class="panel"><div class="heading"><h2 id="labTitle">Boucle de tests</h2><button class="text" data-tab="lab">Détails <span>↗</span></button></div><div id="summary"></div></article>
+<article class="panel"><div class="heading"><h2>Activité récente</h2><button class="text" data-tab="log">Tout voir <span>↗</span></button></div><div id="recent"></div></article>
+</div>
+</section>
+<section id="lab" hidden><div id="labInfo"></div><div id="review"></div>
+<article class="panel" id="runs"><div class="heading"><h2>Détail des essais</h2><select id="runSelect" aria-label="Choisir le cycle"></select></div><div id="steps"></div></article></section>
+<section id="log" hidden><article class="panel"><div class="heading"><h2>Alertes en cours</h2><span id="count"></span></div><div id="issues"></div></article>
+<article class="panel"><div class="heading wrapline"><h2>Journal d’activité</h2><div class="row filter"><input id="search" type="search" placeholder="Filtrer les événements…" aria-label="Filtrer les événements">
+<select id="severity" aria-label="Niveau"><option value="">Tous les niveaux</option><option value="critical">Critique</option><option value="warning">Attention</option><option value="ok">Succès</option><option value="info">Information</option></select></div></div><div id="records"></div></article></section>
+<section id="settings" hidden></section>
+<footer><span id="foot"></span><button class="text" id="json" data-do="json">Exporter les données JSON ↓</button></footer>
+</main>
+<dialog id="dialog"><form method="dialog"><div class="heading"><h2 id="question"></h2><button class="icon plain" value="cancel" aria-label="Fermer">×</button></div>
+<p id="detail"></p><div class="row end"><button value="cancel">Annuler</button><button value="yes" id="accept" class="primary">Confirmer</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

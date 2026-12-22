@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Vigie · Supervision Linux</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235ee4bc'/%3E%3Cpath d='M4 10l8 14 7-17 4 10h5' stroke='%23071818' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<style>:root {
+ --bg:#0b0f15;--surface:#121820;--raised:#1b222d;--edge:#26303c;--soft:#1d2631;
+ --ink:#f2f5fa;--muted:#a0aebf;--faint:#8291a4;--brand:#57e7bd;--green:#57e7bd;
+ --purple:#b19cff;--blue:#77b7ff;--orange:#f7b664;--red:#ff818a;--button:#09231b;
+ --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace; color-scheme:dark;
+}
+:root.light {
+ --bg:#f4f6f9;--surface:white;--raised:#eef2f6;--edge:#dce2ea;--soft:#e9edf3;--ink:#17232e;
+ --muted:#55677b;--faint:#65778a;--green:#007958;--purple:#7052cb;--blue:#256bc9;
+ --orange:#a85a0d;--red:#c03145;--brand:#4dd9af;--button:#f5fff9;color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,"Open Sans",Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button,select,input{font-size:13px;font-weight:550;display:inline-flex;justify-content:center;align-items:center;gap:8px;cursor:pointer;background:var(--raised);border:1px solid var(--edge);padding:9px 14px;border-radius:9px;white-space:nowrap;min-height:38px;transition:background .15s,filter .15s}
+button:hover:not(:disabled),select:hover{filter:brightness(1.13);border-color:var(--faint)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+.primary{color:var(--button);background:var(--green);border-color:transparent;font-weight:700}
+.light .primary:hover{color:white}
+.plain,.text{background:none;border-color:transparent;color:var(--muted)}
+.plain:hover,.text:hover{color:var(--ink);background:var(--raised);border-color:transparent!important}
+.text{min-height:24px;padding:3px;font-size:12px;color:var(--green);font-weight:600;gap:6px}
+.icon{padding:8px;width:38px;height:38px}
+i{display:inline-flex;align-items:center;justify-content:center;font-style:normal;flex:none}
+i svg{width:18px;height:18px;display:block}
+h1,h2,h3,p{margin:0}
+h1{font-size:29px;letter-spacing:-.95px;line-height:1.28;font-weight:680}
+h2{font-size:16px;line-height:1.4;font-weight:650;letter-spacing:-.28px}
+h3{font-size:14px;font-weight:630;line-height:1.5}
+p{color:var(--muted);max-width:85ch;overflow-wrap:anywhere}
+code,pre,.mono,time{font-family:var(--mono)}
+code{font-size:12px;overflow-wrap:anywhere;color:var(--ink)}
+.wrap{max-width:1376px;margin:auto;padding:0 clamp(20px,4.4vw,70px)}
+header{border-bottom:1px solid var(--edge);background:var(--surface)}
+.bar,.brand,nav,.tools,.row,.titleline,.heading,.intro,.label,#subtitle,.legend,.ranges,footer,.metricHead,.status{display:flex;align-items:center}
+.bar{height:71px;gap:clamp(16px,4vw,68px)}
+.brand{gap:10px;font-size:24px;letter-spacing:-1px;font-weight:710}
+.brand svg{height:34px;width:34px}
+nav{height:100%;gap:clamp(5px,1.8vw,30px)}
+nav button{height:100%;position:relative;background:none;color:var(--muted);border:0;border-radius:0;padding:0 2px;font-size:13px;gap:8px}
+nav button.active{color:var(--green)}
+nav button.active:after{position:absolute;content:"";bottom:-1px;height:2px;left:0;right:0;background:var(--green)}
+nav button:hover{color:var(--ink)}
+nav i svg{width:16px}
+.tools{margin-left:auto;gap:4px}
+#live{display:inline-flex;align-items:center;gap:9px;font-size:12px;white-space:nowrap;padding-right:20px;margin-right:8px;border-right:1px solid var(--edge);color:var(--muted)}
+.dot{height:7px;width:7px;display:inline-block;background:currentColor;border-radius:50%;flex:none}
+.glow{box-shadow:0 0 0 4px color-mix(in srgb,currentColor 11%,transparent)}
+.green,.ok{color:var(--green)}.blue,.info{color:var(--blue)}.purple{color:var(--purple)}.warning,.orange{color:var(--orange)}.red,.critical{color:var(--red)}
+.intro{justify-content:space-between;margin:30px 0 24px;gap:14px}
+.titleline{gap:12px;flex-wrap:wrap}
+#subtitle{color:var(--muted);font-size:12px;gap:9px;margin-top:8px;flex-wrap:wrap;overflow-wrap:anywhere}
+#subtitle svg{width:15px;height:15px}
+.sep{color:var(--faint)}
+.tag{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:4px 9px;border-radius:7px;font-size:11px;font-weight:630;white-space:nowrap;background:color-mix(in srgb,currentColor 10%,transparent)}
+.subtle{color:var(--muted);background:var(--raised);font-family:var(--mono);letter-spacing:.1px}
+.row{gap:10px;flex-wrap:wrap}
+.end{justify-content:flex-end}
+.panel,.metric{min-width:0;background:var(--surface);border:1px solid var(--edge);border-radius:15px;padding:21px 23px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.metric{padding:18px 20px;position:relative;overflow:hidden}
+.metricHead{gap:10px;font-size:13px;color:var(--muted);font-weight:550}
+.metricHead i,.tile{height:30px;width:30px;border-radius:8px;background:color-mix(in srgb,currentColor 10%,transparent)}
+.value{font-size:32px;font-weight:650;letter-spacing:-1.1px;line-height:1.26;margin:11px 0 5px}
+.unit{font-size:18px;font-weight:510;color:var(--muted);letter-spacing:0;margin-left:4px}
+.small,.meta{font-size:12px;color:var(--muted);line-height:1.55}
+.small{overflow-wrap:anywhere}
+.tiny{font-size:11px;color:var(--faint)}
+.meter{height:5px;border-radius:6px;background:var(--edge);margin-top:15px;overflow:hidden}
+.meter div{height:100%;border-radius:6px;background:currentColor;min-width:2px}
+.metric.severity{cursor:pointer;outline-offset:3px}
+.metric.severity:hover{border-color:var(--faint)}
+.severity .metricHead>i:last-child{margin-left:auto;background:none;color:var(--faint)}
+.meter.segments{display:flex;gap:4px;background:none}
+.segments div{flex:1;background:var(--edge);border-radius:2px}
+.segments .on{background:currentColor}
+.grid{display:grid;grid-template-columns:minmax(0,1.97fr) minmax(295px,1fr);gap:18px;margin-top:18px}
+.heading{justify-content:space-between;gap:10px;min-height:27px}
+.ranges{padding:3px;border-radius:8px;gap:3px;background:var(--bg);border:1px solid var(--soft)}
+.ranges button,.legend button{color:var(--muted);font-weight:550;border:0;background:none;min-height:24px;padding:4px 9px;border-radius:5px;font-size:11px}
+.ranges button.active{background:var(--edge);color:var(--ink)}
+.legend{margin-top:11px;gap:16px;flex-wrap:wrap}
+.legend button{font-size:12px;gap:7px;padding:3px 0}
+.legend button[aria-pressed=false]{text-decoration:line-through;opacity:.5}
+#plot{position:relative;margin:10px 0 0;height:204px;user-select:none;touch-action:pan-y}
+#chart{display:block;width:100%;height:100%;overflow:visible}
+#tooltip{position:absolute;background:var(--raised);border:1px solid var(--edge);box-shadow:0 8px 24px #0002;border-radius:9px;padding:9px 12px;pointer-events:none;z-index:2;min-width:125px;font-size:12px}
+#tooltip p{display:flex;justify-content:space-between;gap:12px}
+.analysis{display:flex;flex-direction:column}
+#analysis{text-align:center;flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.gauge{width:min(100%,245px);position:relative;margin:7px auto 0}
+.gauge svg{width:100%;display:block}
+.reading{position:absolute;bottom:13%;width:100%;font-size:31px;letter-spacing:-1px;line-height:1.15;font-weight:660}
+.reading small{display:block;color:var(--muted);line-height:1.5;font-family:inherit;font-size:11px;letter-spacing:0;margin-top:6px;font-weight:500}
+.analysis p{margin:8px auto 0;font-size:12px;max-width:39ch;line-height:1.6}
+.analysis h3{margin-top:8px;font-size:15px}
+#summary,#recent{margin-top:14px}
+.status{gap:11px}
+.status .tile{height:39px;width:39px;border-radius:11px;flex:none}
+.status .tile svg{height:20px;width:20px}
+.status .tag{margin-left:auto}
+.status h3{overflow-wrap:anywhere}
+.flow{display:flex;flex-wrap:wrap;gap:5px;margin:17px 0}
+.stage{min-width:40px;max-width:100%;display:flex;flex-direction:column;gap:5px;flex:1;font-size:11px}
+.stage span{padding:2px;border-radius:4px;background:currentColor;opacity:.85}
+.stage small{font-size:11px;overflow-wrap:anywhere}
+.callout{display:flex;align-items:center;gap:10px;justify-content:space-between;border-top:1px solid var(--edge);padding-top:13px;flex-wrap:wrap}
+.callout .text{font-size:13px}
+.ev{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--soft);font-size:13px;overflow-wrap:anywhere}
+.ev:last-child{border:0;padding-bottom:0}
+.ev .dot{margin-top:6px}
+.ev time{font-size:11px;color:var(--faint);flex:none;margin-left:auto;padding-top:2px}
+.ev .small{margin-top:3px}
+#recent .ev{align-items:center;padding:11px 0;font-size:12px}
+#recent .ev .dot{margin-top:0}
+#recent .ev:first-child{padding-top:3px}
+footer{justify-content:space-between;color:var(--faint);font-size:11px;gap:12px;padding:23px 0 32px}
+footer .text{color:var(--muted);font-size:11px}
+#notice,.notice{padding:14px 16px;border:1px solid color-mix(in srgb,var(--orange) 35%,transparent);color:var(--orange);background:color-mix(in srgb,var(--orange) 6%,transparent);font-size:13px;border-radius:10px;margin-bottom:16px;overflow-wrap:anywhere}
+#lab .panel,#log .panel,#settings>.panel{margin-bottom:18px}
+#labInfo .status{flex-wrap:wrap}
+#labInfo .small{margin-top:5px}
+#labInfo .command{flex-basis:100%;padding-top:10px;border-top:1px solid var(--edge)}
+#review .panel{border-color:color-mix(in srgb,var(--green) 40%,var(--edge))}
+#review p,.guide p{margin:12px 0;font-size:13px}
+#review .row{margin-top:14px}
+pre{margin:13px 0;background:var(--bg);color:var(--muted);padding:16px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.7;max-height:350px;overflow:auto;tab-size:4}
+.diff span{display:block;margin:0 -16px;padding:0 16px;white-space:pre-wrap}
+.diff span.green,.diff span.red{background:color-mix(in srgb,currentColor 8%,transparent)}
+select,input{background:var(--bg);padding:7px 12px;border-radius:8px;max-width:100%;font-size:12px;min-height:36px}
+input{cursor:text}
+#steps{margin-top:16px}
+.step{border-top:1px solid var(--edge);font-size:13px}
+summary{cursor:pointer;list-style:none;padding:12px 0;display:grid;grid-template-columns:1.6fr repeat(3,1fr) 98px 18px;gap:8px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary>span{min-width:0;overflow-wrap:anywhere}
+details[open] summary>i{transform:rotate(90deg)}
+details pre{margin-top:0}
+.headRow{color:var(--faint);font-size:11px;cursor:default;font-weight:500}
+#settings .grid{margin:0 0 18px;grid-template-columns:repeat(2,minmax(0,1fr))}
+dl{margin:14px 0 0}
+dl div{display:grid;grid-template-columns:minmax(100px,.83fr) 1.25fr;gap:10px;padding:11px 0;border-bottom:1px solid var(--soft);font-size:13px;overflow-wrap:anywhere}
+dl div:last-child{border:0}
+dt{color:var(--muted)}
+dd{margin:0;text-align:right}
+.empty{font-size:13px;margin:18px auto;color:var(--muted)}
+dialog{background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:15px;padding:22px;width:min(460px,92vw)}
+dialog::backdrop{background:#0009;backdrop-filter:blur(4px)}
+dialog p{margin:10px 0 21px;font-size:13px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--raised);border:1px solid var(--edge);border-radius:12px;box-shadow:0 15px 40px #0004;padding:14px 20px;z-index:9;width:max-content;max-width:90vw;font-size:13px}
+@media(min-width:1450px){#plot{height:240px}.gauge{width:264px}.intro{margin-top:34px}.metric{padding:21px 24px}}
+@media(max-width:1050px){.wrap{padding:0 24px}.bar{gap:24px}nav{gap:15px}nav button{font-size:12px}.panel{padding:18px}.metric{padding:16px}.cards{gap:12px}.grid{gap:14px;margin-top:14px}.metric .meta{font-size:11px}.status{flex-wrap:wrap}.metricHead{gap:8px}#live{padding-right:10px;margin-right:3px}}
+@media(max-width:900px){.bar{flex-wrap:wrap;height:auto;gap:0;padding-top:13px}.brand{font-size:22px}.brand svg{height:31px;width:31px}nav{width:100%;height:48px;order:3;gap:24px}nav button{font-size:13px}.intro{margin:22px 0 18px}.metric{padding:14px}.value{font-size:26px}.metric .meta{line-height:1.4;min-height:31px}.metricHead{font-size:12px}.metricHead i{height:25px;width:25px}.metricHead svg{width:15px}.grid{grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr)}.heading h2{font-size:15px}.ranges button{padding:3px 6px}.panel{padding:16px}#live{padding-right:16px}}
+@media(max-width:760px){.wrap{padding-left:16px;padding-right:16px}.grid,#settings .grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.metric .meta{min-height:0}.metric .value{margin-top:9px}.intro{flex-wrap:wrap}.gauge{width:207px}.analysis p{max-width:55ch}#plot{height:180px}.flow{margin:15px 0}.wrapline{flex-wrap:wrap}.filter{width:100%;display:grid;grid-template-columns:1.3fr 1fr}.filter>*{min-width:0}.heading select{max-width:60%}nav{justify-content:space-between;gap:10px}nav button{font-size:12px}nav button i{display:none}.ev time{font-size:10px}.ev{gap:9px}.panel{border-radius:13px}h1{font-size:25px}.heading{flex-wrap:wrap}#actions{gap:8px}summary{grid-template-columns:1.4fr .8fr .9fr 1fr 14px;gap:4px;font-size:12px}summary>*:nth-child(4){display:none}.tag{padding:4px 7px}.step .tag{font-size:10px}#lab .status .tag{margin-left:0}.tools{gap:0}footer{flex-wrap:wrap}}
+@media(max-width:480px){.wrap{padding-left:13px;padding-right:13px}.brand{gap:7px;font-size:20px}.brand svg{height:28px;width:28px}#live{font-size:11px;padding-right:9px;gap:7px}nav button{font-size:11px;padding:0;gap:4px;letter-spacing:-.2px}nav{gap:5px;height:44px}.metric{padding:13px 12px;border-radius:12px}.metricHead{font-size:11px;gap:7px}.metric .meta{font-size:10px}.metric .unit{font-size:15px}.metric .meter{margin-top:12px}.metric .value{font-size:25px}.cards{gap:10px}.legend{gap:13px}.ranges{gap:1px}.ranges button{font-size:10px;padding:3px 5px}.heading h2{font-size:14px}.panel{padding:14px}#subtitle{font-size:11px;gap:6px}.intro{margin:19px 0 15px}.ev time{max-width:73px;text-align:right}.ev .small{font-size:11px}.tag{font-size:10px}.heading select{max-width:100%}.status .tag{margin-left:0}.stage small{font-size:10px}.row button{font-size:12px}.filter select{max-width:100%}.callout{gap:6px}#recent .ev{font-size:11px}}
+@media(max-width:365px){nav button{font-size:10px}.tools .icon{width:31px}.ranges{margin-top:4px}.analysis h3{margin-top:0}.metricHead>i:last-child{display:none}}
+</style>
+
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="var(--brand)"/><path d="M5 11l9 16 7-19 4 11h6" stroke="#09201e" stroke-width="3.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Vigie</div>
+<nav aria-label="Navigation principale" id="nav"></nav>
+<div class="tools"><span id="live" role="status">Connexion…</span><button class="plain icon" id="theme" data-do="theme" aria-label="Changer le thème" title="Changer le thème"></button><button class="plain icon" id="export" data-do="export" aria-label="Exporter le rapport" title="Exporter le rapport"></button></div>
+</div></header>
+<main class="wrap" id="main">
+<div class="intro"><div><div class="titleline"><h1 id="title">Vue d’ensemble</h1><span id="mode"></span></div><div id="subtitle"></div></div><div id="actions" class="row"></div></div>
+<div id="notice" role="alert" hidden></div>
+<section id="overview">
+<div id="cards" class="cards"></div>
+<div class="grid">
+<article class="chart panel"><div class="heading"><h2>Ressources système</h2><div id="ranges" class="ranges"></div></div>
+<div class="legend" id="legend"></div>
+<div id="plot"><svg id="chart" role="img" aria-label="Utilisation des ressources en pourcentage"></svg><div id="tooltip" hidden></div></div>
+</article>
+<article class="panel analysis"><div class="heading"><h2 id="analysisTitle">Détection d’anomalies</h2><span class="tag subtle">k-NN</span></div>
+<div id="analysis"></div></article>
+</div>
+<div class="grid lower">
+<article class="panel"><div class="heading"><h2 id="labTitle">Boucle de tests</h2><button class="text" data-tab="lab">Détails <span>↗</span></button></div><div id="summary"></div></article>
+<article class="panel"><div class="heading"><h2>Activité récente</h2><button class="text" data-tab="log">Tout voir <span>↗</span></button></div><div id="recent"></div></article>
+</div>
+</section>
+<section id="lab" hidden><div id="labInfo"></div><div id="review"></div>
+<article class="panel" id="runs"><div class="heading"><h2>Détail des essais</h2><select id="runSelect" aria-label="Choisir le cycle"></select></div><div id="steps"></div></article></section>
+<section id="log" hidden><article class="panel"><div class="heading"><h2>Alertes en cours</h2><span id="count"></span></div><div id="issues"></div></article>
+<article class="panel"><div class="heading wrapline"><h2>Journal d’activité</h2><div class="row filter"><input id="search" type="search" placeholder="Filtrer les événements…" aria-label="Filtrer les événements">
+<select id="severity" aria-label="Niveau"><option value="">Tous les niveaux</option><option value="critical">Critique</option><option value="warning">Attention</option><option value="ok">Succès</option><option value="info">Information</option></select></div></div><div id="records"></div></article></section>
+<section id="settings" hidden></section>
+<footer><span id="foot"></span><button class="text" id="json" data-do="json">Exporter les données JSON ↓</button></footer>
+</main>
+<dialog id="dialog"><form method="dialog"><div class="heading"><h2 id="question"></h2><button class="icon plain" value="cancel" aria-label="Fermer">×</button></div>
+<p id="detail"></p><div class="row end"><button value="cancel">Annuler</button><button value="yes" id="accept" class="primary">Confirmer</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="application/json" id="snapshot">{"now": 1797964504.8580756, "started": 1797964439.5477674, "demo": true, "host": {"name": "linux-demo", "kernel": "6.18.64", "arch": "x86_64", "cores": 9, "version": "1.0.0"}, "config": {"name": "Acquisition de trames", "sample_s": 2, "test_every_s": 120, "timeout_s": 10, "process": "", "log_file": "", "disk": "/", "cpu": 90, "ram": 88, "disk_pct": 90, "rss_mb": 0, "project": "Banc temporaire de démonstration", "sandbox": "copy", "tune": {"file": "capture.json", "key": "capacite", "values": [16, 24, 32, 40, 48, 56, 64], "max_trials": 6}, "code": null, "command": "python3 essai.py"}, "rows": [{"t": 1797964439.8, "cpu": 15.353, "ram": 16.5443, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8318.23, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 1.28, "distance": 0, "cutoff": 2.5, "ready": false, "warmup": 20}, {"t": 1797964441.804, "cpu": 14.148, "ram": 16.7136, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8301.35, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 1.28, "distance": 0.131, "cutoff": 2.5, "ready": false, "warmup": 19}, {"t": 1797964443.805, "cpu": 5.962, "ram": 16.7255, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8300.16, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 1.18, "distance": 0.735, "cutoff": 2.5, "ready": false, "warmup": 18}, {"t": 1797964445.806, "cpu": 8.579, "ram": 16.6989, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8302.81, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 1.18, "distance": 0.417, "cutoff": 2.5, "ready": false, "warmup": 17}, {"t": 1797964447.806, "cpu": 2.416, "ram": 16.7035, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8302.36, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 1.09, "distance": 0.717, "cutoff": 2.5, "ready": false, "warmup": 16}, {"t": 1797964449.808, "cpu": 10.555, "ram": 16.7687, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8295.85, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 1.09, "distance": 0.389, "cutoff": 3.082, "ready": false, "warmup": 15}, {"t": 1797964451.809, "cpu": 1.16, "ram": 16.7565, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8297.07, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 1.09, "distance": 0.599, "cutoff": 3.008, "ready": false, "warmup": 14}, {"t": 1797964453.81, "cpu": 1.596, "ram": 16.7631, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8296.41, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 1.0, "distance": 0.361, "cutoff": 2.963, "ready": false, "warmup": 13}, {"t": 1797964455.811, "cpu": 0.939, "ram": 16.7584, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8296.88, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 1.0, "distance": 0.251, "cutoff": 2.5, "ready": false, "warmup": 12}, {"t": 1797964457.812, "cpu": 1.654, "ram": 16.762, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8296.53, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.92, "distance": 0.107, "cutoff": 2.5, "ready": false, "warmup": 11}, {"t": 1797964459.813, "cpu": 1.156, "ram": 16.762, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8296.53, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.92, "distance": 0.042, "cutoff": 2.5, "ready": false, "warmup": 10}, {"t": 1797964461.814, "cpu": 8.738, "ram": 16.7868, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8294.05, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.92, "distance": 0.282, "cutoff": 2.5, "ready": false, "warmup": 9}, {"t": 1797964463.815, "cpu": 1.592, "ram": 16.7663, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8296.09, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.84, "distance": 0.027, "cutoff": 2.5, "ready": false, "warmup": 8}, {"t": 1797964465.817, "cpu": 1.593, "ram": 16.7071, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8302.0, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.84, "distance": 0.035, "cutoff": 2.5, "ready": false, "warmup": 7}, {"t": 1797964467.818, "cpu": 2.189, "ram": 16.7071, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8302.0, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.86, "distance": 0.047, "cutoff": 2.5, "ready": false, "warmup": 6}, {"t": 1797964469.821, "cpu": 2.678, "ram": 16.7071, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8302.0, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.86, "distance": 0.067, "cutoff": 2.5, "ready": false, "warmup": 5}, {"t": 1797964471.826, "cpu": 3.798, "ram": 16.7071, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8302.0, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.86, "distance": 0.141, "cutoff": 2.5, "ready": false, "warmup": 4}, {"t": 1797964473.83, "cpu": 1.319, "ram": 16.7072, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8301.98, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.79, "distance": 0.031, "cutoff": 2.5, "ready": false, "warmup": 3}, {"t": 1797964475.832, "cpu": 1.212, "ram": 16.706, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8302.11, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.79, "distance": 0.026, "cutoff": 2.5, "ready": false, "warmup": 2}, {"t": 1797964477.834, "cpu": 0.993, "ram": 16.706, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8302.11, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.72, "distance": 0.026, "cutoff": 2.5, "ready": false, "warmup": 1}, {"t": 1797964479.835, "cpu": 0.773, "ram": 16.706, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8302.11, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.72, "distance": 0.034, "cutoff": 2.5, "ready": true, "warmup": 0}, {"t": 1797964481.837, "cpu": 4.283, "ram": 16.7199, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8300.72, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.72, "distance": 0.129, "cutoff": 2.5, "ready": true, "warmup": 0}, {"t": 1797964483.838, "cpu": 1.211, "ram": 16.7133, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8301.38, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.67, "distance": 0.016, "cutoff": 2.5, "ready": true, "warmup": 0}, {"t": 1797964485.841, "cpu": 1.047, "ram": 16.686, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8304.09, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.67, "distance": 0.019, "cutoff": 2.5, "ready": true, "warmup": 0}, {"t": 1797964487.847, "cpu": 1.046, "ram": 16.686, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8304.09, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.61, "distance": 0.014, "cutoff": 2.5, "ready": true, "warmup": 0}, {"t": 1797964489.85, "cpu": 1.156, "ram": 16.686, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8304.09, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.61, "distance": 0.012, "cutoff": 2.5, "ready": true, "warmup": 0}, {"t": 1797964491.854, "cpu": 1.482, "ram": 16.686, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8304.1, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.61, "distance": 0.022, "cutoff": 2.5, "ready": true, "warmup": 0}, {"t": 1797964493.862, "cpu": 1.262, "ram": 16.686, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8304.1, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.56, "distance": 0.013, "cutoff": 2.5, "ready": true, "warmup": 0}, {"t": 1797964495.864, "cpu": 1.211, "ram": 16.686, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8304.1, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.56, "distance": 0.009, "cutoff": 2.5, "ready": true, "warmup": 0}, {"t": 1797964497.865, "cpu": 1.047, "ram": 16.686, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8304.1, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.52, "distance": 0.007, "cutoff": 2.5, "ready": true, "warmup": 0}, {"t": 1797964499.866, "cpu": 1.156, "ram": 16.686, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8304.1, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.52, "distance": 0.006, "cutoff": 2.5, "ready": true, "warmup": 0}, {"t": 1797964501.867, "cpu": 1.43, "ram": 16.6835, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8304.35, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.52, "distance": 0.014, "cutoff": 2.5, "ready": true, "warmup": 0}, {"t": 1797964503.868, "cpu": 0.992, "ram": 16.6836, "disk": 0.0, "ram_mb": 9967.23, "free_mb": 8304.34, "disk_gb": 4.87, "free_gb": 4.87, "processes": null, "rss": null, "threads": null, "errors": 0, "log_note": "", "load": 0.48, "distance": 0.008, "cutoff": 2.5, "ready": true, "warmup": 0}], "alerts": [{"key": "test/failed", "t": 1797964461.221338, "level": "warning", "message": "Échec des tests de référence sur le banc de démo"}], "forecasts": [], "events": [{"t": 1797964461.2214546, "level": "ok", "kind": "proposition", "message": "Correction à examiner", "detail": "capacite passe de 16 à 40."}, {"t": 1797964461.2213404, "level": "warning", "kind": "alerte", "message": "Échec des tests de référence sur le banc de démo", "detail": ""}, {"t": 1797964459.8519907, "level": "info", "kind": "tests", "message": "Cycle de tests lancé", "detail": "Lancement manuel"}, {"t": 1797964459.8514576, "level": "info", "kind": "fichier", "message": "Version précédente restaurée", "detail": "capture.json"}, {"t": 1797964449.3256617, "level": "ok", "kind": "tests", "message": "Cycle terminé", "detail": "Aucune amélioration confirmée."}, {"t": 1797964449.325331, "level": "ok", "kind": "retour", "message": "Retour à la normale", "detail": "Échec des tests de référence sur le banc de démo"}, {"t": 1797964447.8346918, "level": "info", "kind": "tests", "message": "Cycle de tests lancé", "detail": "Lancement manuel"}, {"t": 1797964447.834462, "level": "ok", "kind": "fichier", "message": "Modification appliquée", "detail": "capture.json"}, {"t": 1797964441.476844, "level": "ok", "kind": "proposition", "message": "Correction à examiner", "detail": "capacite passe de 16 à 40."}, {"t": 1797964441.4767272, "level": "warning", "kind": "alerte", "message": "Échec des tests de référence sur le banc de démo", "detail": ""}, {"t": 1797964439.806453, "level": "info", "kind": "tests", "message": "Cycle de tests lancé", "detail": "Lancement automatique"}, {"t": 1797964439.5478866, "level": "ok", "kind": "agent", "message": "Surveillance démarrée", "detail": "Profil Acquisition de trames"}], "runs": [{"steps": [{"ok": false, "rc": 1, "ms": 162, "score": 7200016.0, "output": "Capacité 16 trames · Pic 16 · Pertes 7200 · File finale 0\nVIGIE_SCORE=7200016", "reason": "", "label": "Référence", "value": 16}, {"ok": true, "rc": 0, "ms": 208, "score": 64.0, "output": "Capacité 64 trames · Pic 40 · Pertes 0 · File finale 0\nVIGIE_SCORE=64", "reason": "", "label": "Essai 1", "value": 64}, {"ok": true, "rc": 0, "ms": 163, "score": 56.0, "output": "Capacité 56 trames · Pic 40 · Pertes 0 · File finale 0\nVIGIE_SCORE=56", "reason": "", "label": "Essai 2", "value": 56}, {"ok": true, "rc": 0, "ms": 164, "score": 40.0, "output": "Capacité 40 trames · Pic 40 · Pertes 0 · File finale 0\nVIGIE_SCORE=40", "reason": "", "label": "Essai 3", "value": 40}, {"ok": true, "rc": 0, "ms": 125, "score": 48.0, "output": "Capacité 48 trames · Pic 40 · Pertes 0 · File finale 0\nVIGIE_SCORE=48", "reason": "", "label": "Essai 4", "value": 48}, {"ok": false, "rc": 1, "ms": 162, "score": 800032.0, "output": "Capacité 32 trames · Pic 32 · Pertes 800 · File finale 0\nVIGIE_SCORE=800032", "reason": "", "label": "Essai 5", "value": 32}, {"ok": false, "rc": 1, "ms": 163, "score": 2800024.0, "output": "Capacité 24 trames · Pic 24 · Pertes 2800 · File finale 0\nVIGIE_SCORE=2800024", "reason": "", "label": "Essai 6", "value": 24}, {"ok": true, "rc": 0, "ms": 203, "score": 40.0, "output": "Capacité 40 trames · Pic 40 · Pertes 0 · File finale 0\nVIGIE_SCORE=40", "reason": "", "label": "Confirmation", "value": 40}], "ok": false, "note": "Proposition confirmée par deux exécutions. Validation humaine nécessaire.", "t": 1797964461.2213233, "ms": 1369, "id": "d6a7aaf205"}, {"steps": [{"ok": true, "rc": 0, "ms": 203, "score": 40.0, "output": "Capacité 40 trames · Pic 40 · Pertes 0 · File finale 0\nVIGIE_SCORE=40", "reason": "", "label": "Référence", "value": 40}, {"ok": false, "rc": 1, "ms": 167, "score": 7200016.0, "output": "Capacité 16 trames · Pic 16 · Pertes 7200 · File finale 0\nVIGIE_SCORE=7200016", "reason": "", "label": "Essai 1", "value": 16}, {"ok": true, "rc": 0, "ms": 205, "score": 48.0, "output": "Capacité 48 trames · Pic 40 · Pertes 0 · File finale 0\nVIGIE_SCORE=48", "reason": "", "label": "Essai 2", "value": 48}, {"ok": true, "rc": 0, "ms": 244, "score": 64.0, "output": "Capacité 64 trames · Pic 40 · Pertes 0 · File finale 0\nVIGIE_SCORE=64", "reason": "", "label": "Essai 3", "value": 64}, {"ok": true, "rc": 0, "ms": 243, "score": 56.0, "output": "Capacité 56 trames · Pic 40 · Pertes 0 · File finale 0\nVIGIE_SCORE=56", "reason": "", "label": "Essai 4", "value": 56}, {"ok": false, "rc": 1, "ms": 209, "score": 800032.0, "output": "Capacité 32 trames · Pic 32 · Pertes 800 · File finale 0\nVIGIE_SCORE=800032", "reason": "", "label": "Essai 5", "value": 32}, {"ok": false, "rc": 1, "ms": 208, "score": 2800024.0, "output": "Capacité 24 trames · Pic 24 · Pertes 2800 · File finale 0\nVIGIE_SCORE=2800024", "reason": "", "label": "Essai 6", "value": 24}], "ok": true, "note": "Aucune amélioration confirmée.", "t": 1797964449.3251588, "ms": 1490, "id": "70f3231d10"}, {"steps": [{"ok": false, "rc": 1, "ms": 206, "score": 7200016.0, "output": "Capacité 16 trames · Pic 16 · Pertes 7200 · File finale 0\nVIGIE_SCORE=7200016", "reason": "", "label": "Référence", "value": 16}, {"ok": true, "rc": 0, "ms": 247, "score": 64.0, "output": "Capacité 64 trames · Pic 40 · Pertes 0 · File finale 0\nVIGIE_SCORE=64", "reason": "", "label": "Essai 1", "value": 64}, {"ok": true, "rc": 0, "ms": 166, "score": 56.0, "output": "Capacité 56 trames · Pic 40 · Pertes 0 · File finale 0\nVIGIE_SCORE=56", "reason": "", "label": "Essai 2", "value": 56}, {"ok": true, "rc": 0, "ms": 206, "score": 40.0, "output": "Capacité 40 trames · Pic 40 · Pertes 0 · File finale 0\nVIGIE_SCORE=40", "reason": "", "label": "Essai 3", "value": 40}, {"ok": true, "rc": 0, "ms": 332, "score": 48.0, "output": "Capacité 48 trames · Pic 40 · Pertes 0 · File finale 0\nVIGIE_SCORE=48", "reason": "", "label": "Essai 4", "value": 48}, {"ok": false, "rc": 1, "ms": 162, "score": 800032.0, "output": "Capacité 32 trames · Pic 32 · Pertes 800 · File finale 0\nVIGIE_SCORE=800032", "reason": "", "label": "Essai 5", "value": 32}, {"ok": false, "rc": 1, "ms": 163, "score": 2800024.0, "output": "Capacité 24 trames · Pic 24 · Pertes 2800 · File finale 0\nVIGIE_SCORE=2800024", "reason": "", "label": "Essai 6", "value": 24}, {"ok": true, "rc": 0, "ms": 166, "score": 40.0, "output": "Capacité 40 trames · Pic 40 · Pertes 0 · File finale 0\nVIGIE_SCORE=40", "reason": "", "label": "Confirmation", "value": 40}], "ok": false, "note": "Proposition confirmée par deux exécutions. Validation humaine nécessaire.", "t": 1797964441.4767094, "ms": 1670, "id": "2bc0c46f60"}], "running": false, "paused": false, "steps": [], "due": 1797964581.2214797, "phase": "", "patch": {"id": "62848e6b7c7bccd8c0dc7961", "file": "capture.json", "diff": "--- a/capture.json\n+++ b/capture.json\n@@ -1,4 +1,4 @@\n {\n-  \"capacite\": 16,\n+  \"capacite\": 40,\n   \"periode_ms\": 10\n }", "note": "capacite passe de 16 à 40.", "previous": 16, "proposed": 40, "score": 40.0, "base_score": 7200016.0, "was_ok": false}, "undo": null}</script><script>"use strict";
+(() => {
+const $ = id => document.getElementById(id);
+const offline = !!$("snapshot");
+const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const set = (id,html) => {
+  const el=$(id);
+  if (el._rendered!==html) {el.innerHTML=html; el._rendered=html}
+};
+const paths={
+ overview:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+ lab:"M9 3h6 M10 3v6L4 18q-1 3 2 3h12q3 0 2-3l-6-9V3 M7 14h10 M10 17h.1 M14 18h.1",
+ log:"M8 5h13M8 12h13M8 19h13 M3 5h.2M3 12h.2M3 19h.2",
+ settings:"M3 7h3m5 0h10M3 17h10m5 0h3 M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M13 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0",
+ sun:"M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
+ moon:"M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z",
+ export:"M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4",
+ cpu:"M7 5h10q2 0 2 2v10q0 2-2 2H7q-2 0-2-2V7q0-2 2-2ZM9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
+ ram:"M2 6h20v11H2zM5 10v3m4-3v3m5-3v3m4-3v3M6 17v2m4-2v2m4-2v2m4-2v2",
+ disk:"M2 13h20v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1zM2 13l3-9h14l3 9M6 16.5h.2M10 16.5h.2",
+ bell:"M5 10a7 7 0 1 1 14 0q0 5 2 7H3q2-2 2-7M10 20q2 3 4 0",
+ server:"M3 4h18v6H3zM3 14h18v6H3zM6 7h.2M6 17h.2",
+ play:"M7 4l13 8-13 8z",pause:"M8 5v14M16 5v14",stop:"M6 6h12v12H6z",next:"M9 5l7 7-7 7",
+ link:"M6 18 18 6M7 6h11v11",check:"m5 12 4 4 10-10",
+ cycle:"M20 6v5h-5m5 0A8 8 0 0 0 5 7m-1 11v-5h5m-5 0a8 8 0 0 0 15 4",
+ back:"M3 10H15a5 5 0 1 1 0 10h-4M3 10l5-5m-5 5 5 5",file:"M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6",
+ warn:"M3 20 12 4l9 16zM12 10v4m0 3h.1",go:"M4 12h16m-6-6 6 6-6 6"
+};
+const icon=(k,cls="")=>`<i class="${cls}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg></i>`;
+const dot=(color,glow=false)=>`<span class="dot ${color} ${glow?'glow':''}"></span>`;
+const tag=(color,txt)=>`<span class="tag ${color}">${esc(txt)}</span>`;
+const btn=(act,txt,ic,cls="",disabled=false)=>`<button data-do="${act}" class="${cls}" ${disabled?"disabled":""}>${ic?icon(ic):""}${esc(txt)}</button>`;
+const fmt=(n,d=1)=>n==null?"—":Number(n).toLocaleString("fr-FR",{maximumFractionDigits:d});
+const pct=(n)=>n>0&&n<.1?"< 0,1":fmt(n);
+const timer=t=>new Date(t*1000).toLocaleTimeString("fr-FR");
+const day=t=>new Date(t*1000).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"});
+const dur=n=>n>=60?`${Math.floor(n/60)} min ${n%60} s`:`${n} s`;
+const now=()=>offline?S.now:Date.now()/1000;
+const labels={overview:"Vue d’ensemble",lab:"Tests et correctifs",log:"Journal",settings:"Configuration"};
+const names={cpu:"Processeur",ram:"Mémoire",disk:"Disque"};
+const colors={cpu:"green",ram:"purple",disk:"blue"};
+const level={info:"Information",warning:"Attention",critical:"Critique",ok:"Succès"};
+const sep='<span class="sep">·</span>';
+let S=null, tab="overview", range=60, visible=new Set(Object.keys(names)), token="", stale=false, fetching=false, busy=false, seq=0, lastChart=null;
+const storage=(key,value)=>{
+  try{if(value!==undefined)sessionStorage.setItem(key,value);return sessionStorage.getItem(key)||""}
+  catch{return ""}
+};
+if(!offline){
+  token=location.hash.slice(1)||storage("vigie");
+  if(token){storage("vigie",token);history.replaceState(null,"",location.pathname)}
+}
+function theme(light){
+  document.documentElement.classList.toggle("light",light);
+  set("theme",icon(light?"moon":"sun"));storage("light",light?"1":"0");
+}
+theme(storage("light")==="1");
+set("export",icon("export"));
+$("export").hidden=offline;
+function toast(message){
+  $("toast").textContent=message;$("toast").hidden=false;
+  clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").hidden=true,4700);
+}
+function pick(newTab){
+  if(!(newTab in labels))return;
+  tab=newTab; window.scrollTo({top:0});render();
+}
+function metric(key,value,detail){
+  let limit=S.config[key==="disk"?"disk_pct":key];
+  let tone=value>=limit?"warning":colors[key];
+  return `<article class="metric"><div class="metricHead">${icon(key,colors[key])}${names[key]}</div>
+  <div class="value">${esc(pct(value))}<span class="unit">%</span></div>
+  <div class="meta">${esc(detail)}</div>
+  <div class="meter" role="meter" aria-label="${names[key]}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value||0}" title="Seuil à ${limit} %"><div class="${tone}" style="width:${value||0}%"></div></div></article>`;
+}
+function cards(r){
+  const n=S.alerts.length, high=S.alerts.filter(a=>a.level==="critical").length, tone=high?"critical":n?"warning":"ok";
+  let detail=high?`${high} critique${high>1?"s":""} · ${n-high} à surveiller`:n?`${n} à surveiller · 0 critique`:"Aucune alerte en cours";
+  set("cards",metric("cpu",r.cpu,`${S.host.cores} cœurs logiques · Charge ${fmt(r.load,2)}`)+
+    metric("ram",r.ram,`${fmt((r.ram_mb-r.free_mb)/1024,2)} sur ${fmt(r.ram_mb/1024,2)} Gio`)+
+    metric("disk",r.disk,`${fmt(r.free_gb)} Gio libres sur ${S.config.disk}`)+
+    `<article class="metric severity" role="button" aria-label="Voir les alertes" tabindex="0" data-tab="log"><div class="metricHead">${icon("bell",tone)}Alertes actives${icon("link")}</div>
+    <div class="value">${n}</div><div class="meta">${detail}</div><div class="meter segments" aria-hidden="true">${Array.from({length:12},(_,i)=>`<div class="${i<n?'on '+tone:''}"></div>`).join("")}</div></article>`);
+}
+function legend(){
+  set("ranges",[60,300,900].map(n=>`<button data-range="${n}" class="${range===n?"active":""}" aria-pressed="${range===n}">${n/60} min</button>`).join(""));
+  set("legend",Object.keys(names).map(k=>`<button data-curve="${k}" aria-pressed="${visible.has(k)}">${dot(colors[k])}${names[k]}</button>`).join(""));
+}
+function plot(){
+  if(!S||tab!=="overview"||!S.rows.length)return;
+  const svg=$("chart"),w=svg.clientWidth,h=svg.clientHeight;
+  if(w<80)return;
+  const input=S.rows, last=input.at(-1), rows=input.filter(r=>r.t>=last.t-range);
+  const a=39,b=w-9,top=11,z=h-24, span=Math.max(Math.min(range,last.t-rows[0].t),5);
+  const min=last.t-span, keys=[...visible], max=Math.max(...keys.flatMap(k=>rows.map(r=>r[k])));
+  const cap=[10,20,40,60,80,100].find(n=>n>=max*1.08)||100;
+  const x=t=>+(a+(t-min)/span*(b-a)).toFixed(2), y=v=>+(z-(z-top)*v/cap).toFixed(2);
+  const label=(x,y,s,anchor)=>`<text x="${x}" y="${y}" font-family="var(--mono)" font-size="10" text-anchor="${anchor}" fill="var(--faint)">${s}</text>`;
+  let html="";
+  for(let i=0;i<5;i++){
+    let val=i*cap/4, v=y(val);
+    html+=`<path d="M${a} ${v} H${b}" stroke="var(--edge)" stroke-dasharray="${i?'3 4':'0'}"/>`+label(a-9,v+3,fmt(val)+" %","end");
+  }
+  let ticks=w<450?3:5;
+  for(let i=0;i<=ticks;i++){
+    let t=min+i*span/ticks;
+    html+=label(x(t),h-3,timer(t),i===0?"start":i===ticks?"end":"middle");
+  }
+  for(const k of keys){
+    let c=`var(--${colors[k]})`;
+    let line=rows.map((r,i)=>`${i?"L":"M"}${x(r.t)} ${y(r[k])}`).join(" ");
+    html+=`<defs><linearGradient id="fade-${k}" x1="0" x2="0" y1="0" y2="1"><stop stop-color="${c}" stop-opacity="0.19"/><stop offset="100%" stop-color="${c}" stop-opacity="0.01"/></linearGradient></defs>
+    <path d="${line} L${b} ${z} H${x(rows[0].t)} Z" fill="url(#fade-${k})"/><path d="${line}" fill="none" stroke="${c}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${b}" cy="${y(last[k])}" r="3" fill="${c}" stroke="var(--surface)" stroke-width="1.2"/>`;
+  }
+  if(rows.length===1)html+=label((a+b)/2,(top+z)/2,"Première mesure reçue","middle");
+  html+=`<path id="cursor" visibility="hidden" stroke="var(--faint)" stroke-dasharray="3 3" />`;
+  if(html!==lastChart){svg.innerHTML=html;lastChart=html;$("tooltip").hidden=true}
+  svg.onpointermove=e=>{
+    let px=e.clientX-svg.getBoundingClientRect().left;
+    let r=rows.reduce((m,p)=>Math.abs(x(p.t)-px)<Math.abs(x(m.t)-px)?p:m,rows[0]);
+    const cx=x(r.t),tip=$("tooltip");
+    $("cursor").setAttribute("d",`M${cx} ${top} V${z}`);$("cursor").setAttribute("visibility","visible");
+    tip.innerHTML=`<time>${timer(r.t)}</time>`+keys.map(k=>`<p><span>${dot(colors[k])} ${names[k]}</span><b>${esc(pct(r[k]))} %</b></p>`).join("");
+    tip.hidden=false;tip.style.top="10px";tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,cx+10+(cx>w/2?-20-tip.offsetWidth:0)))+"px";
+  };
+  svg.onpointerleave=()=>{$("tooltip").hidden=true;if($("cursor"))$("cursor").setAttribute("visibility","hidden")};
+}
+function intelligence(r){
+  const unusual=S.alerts.some(a=>a.key==="host/knn"),prediction=S.forecasts[0];
+  const tone=unusual||prediction?"warning":r.ready?"ok":"blue";
+  const fraction=r.ready?Math.min(1,r.distance/r.cutoff):1-(r.warmup||0)/21;
+  let title=unusual?"Écart inhabituel":r.ready?"Profil habituel":"Apprentissage en cours";
+  let txt=r.ready?"Les mesures sont proches du profil appris. Aucune dérive régulière détectée.":`Encore ${r.warmup} mesure${r.warmup>1?"s":""} pour établir le profil. Les seuils restent actifs.`;
+  if(r.ready && r.distance>r.cutoff){title="Écart à confirmer";txt="La dernière mesure s’écarte des valeurs habituelles."}
+  if(unusual){title="Écart inhabituel";txt="Plusieurs mesures s’écartent du profil récent. Vérifiez la charge en cours."}
+  if(prediction){title="Seuil en approche";txt=S.alerts.find(a=>a.key==="host/trend_"+prediction.metric)?.message||"Hausse régulière."}
+  const tick=(i,len,radius=98)=>{
+    let theta=(155+230*i/48)*Math.PI/180;
+    let pos=d=>[120+Math.cos(theta)*d,113+Math.sin(theta)*d].map(v=>v.toFixed(2)).join(" ");
+    return `M${pos(radius)} L${pos(radius-len)}`;
+  };
+  const arc=Array.from({length:49},(_,i)=>`<path d="${tick(i,i%6===0?17:12)}" stroke="${i<Math.round(fraction*49)?"currentColor":"var(--edge)"}" stroke-width="4" stroke-linecap="round"/>`).join("");
+  set("analysis",`<div class="gauge"><svg viewBox="0 0 240 162" class="${tone}" aria-hidden="true">${arc}</svg><div class="reading">${r.ready?fmt(r.distance,2):Math.max(0,21-r.warmup)+'<span class="unit">/ 21</span>'}<small>${r.ready?"Distance · seuil "+fmt(r.cutoff,2):"mesures"}</small></div></div>
+    <h3 class="${tone}">${esc(title)}</h3><p>${esc(txt)}</p>`);
+}
+function events(items,compact=false){
+  return items.map(e=>`<div class="ev">${dot(e.level)}<div>${esc(e.message)}
+    ${compact?"":`<div class="small">${esc(e.detail||level[e.level])}</div>`}</div>
+    <time>${compact?"":day(e.t)+" "}${timer(e.t)}</time></div>`).join("")||'<p class="empty">Aucun événement pour ce filtre.</p>';
+}
+function systemOnly(){
+  return `<div class="guide"><h3>Surveillance système seule</h3><p>Pour tester un logiciel, créez un profil depuis le terminal. Remplacez le chemin et la commande par ceux de votre projet.</p>
+    <pre>python3 Vigie.pyz init ~/mon-projet make test
+python3 Vigie.pyz watch -c ~/mon-projet/.vigie.json</pre></div>`;
+}
+function status(){
+  let run=S.runs[0],p=S.patch,tone=S.running?"blue":p?"green":!run||run.ok==null?"info":run.ok?"green":"warning";
+  let text=S.running?S.phase||"Démarrage…":p?"À examiner":!run?"En attente":run.ok==null?"Interrompu":run.ok?"Tests réussis":run.error?"Bloqué":"Échec";
+  let meta=S.running?S.steps.length+" essai(s) terminé(s)":run?timer(run.t)+" · "+fmt(run.ms/1000,2)+" s · "+run.steps.length+" exécution(s)":"Aucun cycle terminé";
+  return `<div class="status">${icon("cycle","tile "+tone)}<div><h3>${esc(S.config.name)}</h3><div class="small">${esc(meta)}</div></div>${tag(tone,text)}</div>`;
+}
+function summary(){
+  let run=S.runs[0],p=S.patch;
+  if(!S.config.command){set("summary",systemOnly());return}
+  let steps=S.running?S.steps:run?.steps||[];
+  if(p&&!S.running&&!steps.some(r=>r.label==="Confirmation")){
+    steps=S.runs.find(r=>r.steps.some(s=>s.label==="Confirmation"))?.steps||steps;
+  }
+  let flow=steps.map((r,i)=>{
+    const label=i===0?"Initial":r.label==="Confirmation"?"Contrôle":r.value??i;
+    return `<div class="stage ${r.ok?"green":"warning"}" title="${esc(r.label+(r.value!==null?" · "+r.value:"")+(r.ok?" · Succès":" · Échec"))}"><span></span><small>${esc(label)}</small></div>`;
+  }).join("");
+  let note=S.running?"Tests dans une copie du projet…":p?(S.demo?`File de ${p.previous} à ${p.proposed} trames · aucune perte au test final`:p.note):run?.note||"En attente du prochain cycle.";
+  let link=p?"Examiner le correctif":"Voir les essais";
+  set("summary",status()+`<div class="flow">${flow}</div><div class="callout"><p class="small">${esc(note)}</p><button class="text" data-tab="lab">${link} ${icon("go")}</button></div>`);
+}
+function diff(text){
+  return `<pre class="diff">${text.split("\n").map(l=>`<span class="${l.startsWith("+++")||l.startsWith("---")?"":l[0]==="+"?"green":l[0]==="-"?"red":l[0]==="@"?"blue":""}">${esc(l)}</span>`).join("")}</pre>`;
+}
+function review(){
+  let p=S.patch,u=S.undo,html="";
+  if(p){
+    html+=`<article class="panel"><div class="heading"><h2>Modification proposée · <code>${esc(p.file)}</code></h2>${tag("green","2 validations")}</div>
+      <p>${esc(p.note)} ${S.demo?"Le banc simule des rafales de trames. Le score pénalise chaque perte de 1 000 points et ajoute la capacité de la file.":""}</p>
+      ${p.score!=null?`<div class="small">Score à minimiser &nbsp; <b>${fmt(p.base_score,4)} → ${fmt(p.score,4)}</b></div>`:""}
+      ${diff(p.diff)}
+      <p>${offline?"Ce rapport conserve le résultat du test. Les actions sur le projet se font depuis l’agent.":S.demo?"Le changement concerne uniquement le banc temporaire.":"Vérifiez le diff et les sorties des tests. La validation remplacera ce fichier et lancera un nouveau cycle."}</p>
+      ${offline?"":`<div class="row">${btn("apply","Appliquer et retester","check","primary",S.running)}${btn("reject","Écarter","","",S.running)}${btn("diff","Exporter le diff","export","plain")}</div>`}</article>`;
+  }
+  if(u){
+    html+=`<article class="panel"><div class="heading"><h2>Sauvegarde · <code>${esc(u.file)}</code></h2>
+      ${offline?"":btn("rollback","Restaurer","back","",S.running)}</div><p>La version précédente est conservée jusqu’au prochain changement accepté.</p></article>`;
+  }
+  set("review",html);
+}
+function details(){
+  let id=$("runSelect").value;
+  let live=id==="live"&&S.running;
+  let run=S.runs.find(r=>r.id===id)||S.runs[0];
+  let steps=live?S.steps:run?.steps||[];
+  const line=`<summary class="headRow"><span>Étape</span><span>Valeur</span><span>Score</span><span>Durée</span><span>Résultat</span><span></span></summary>`;
+  let html=steps.map((r,i)=>`<details class="step" data-index="${i}"><summary><span>${esc(r.label)}</span><span>${esc(r.value??"—")}</span><span>${fmt(r.score,3)}</span><span>${r.ms} ms</span>${tag(r.ok?"ok":"warning",r.ok?"Réussi":"Échec")}${icon("next")}</summary><pre>${esc(r.output||r.reason||"Aucune sortie")}\n\nCode de retour : ${r.rc} ${esc(r.reason)}</pre></details>`).join("");
+  const note=live?S.phase:run?.note;
+  set("steps",(note?`<p class="small">${esc(note)}</p>`:"")+(steps.length?line+html:'<p class="empty">Aucun essai à afficher.</p>'));
+}
+function lab(){
+  if(!S.config.command){set("labInfo",`<article class="panel">${systemOnly()}</article>`);$("runs").hidden=true;return}
+  $("runs").hidden=false;
+  set("labInfo",`<article class="panel">${status()}<p class="small">${esc(S.config.project)} · <code>${esc(S.config.command)}</code></p></article>`);
+  review();
+  let select=$("runSelect"),before=select.value;
+  let options=(S.running?'<option value="live">Cycle en cours</option>':"")+S.runs.map((r,i)=>`<option value="${r.id}">${i===0?"Dernier cycle":"Cycle précédent"} · ${timer(r.t)}</option>`).join("");
+  const keep=select.dataset.first===S.runs[0]?.id&&before&&!S.running;
+  set("runSelect",options);
+  if(keep&&S.runs.some(r=>r.id===before))select.value=before;
+  select.dataset.first=S.runs[0]?.id||"";
+  select.hidden=!options;details();
+}
+function logs(){
+  set("count",tag(S.alerts.length?"warning":"green",S.alerts.length+" en cours"));
+  let hints={"host/cpu":"Vérifiez les processus qui consomment du temps CPU.",
+    "host/ram":"Comparez la mémoire disponible avec la consommation des processus.",
+    "host/disk":"Vérifiez la croissance des journaux et des artefacts de compilation.",
+    "host/rss":"Vérifiez la mémoire résidente du processus à charge comparable.",
+    "host/down":"Contrôlez le démarrage du service et le nom indiqué dans le profil.",
+    "host/errors":"Vérifiez les nouvelles lignes du journal sur la machine.",
+    "host/knn":"Comparez la courbe au moment du lancement des tests.",
+    "test/failed":S.patch?"Un correctif a passé les essais. Il reste à le valider.":"Ouvrez les sorties des essais pour localiser la cause."};
+  let alerts=S.alerts.map(a=>`<div class="ev">${dot(a.level)}<div>${esc(a.message)}<div class="small">${esc(hints[a.key]||level[a.level])}</div>${a.key.startsWith("test/")?'<button class="text" data-tab="lab">Voir les tests →</button>':""}</div><time>${timer(a.t)}</time></div>`).join("");
+  set("issues",alerts||'<p class="empty">Aucune alerte en cours.</p>');
+  const q=$("search").value.toLowerCase(), sev=$("severity").value;
+  set("records",events(S.events.filter(e=>(!sev||e.level===sev)&&(e.message+" "+e.detail).toLowerCase().includes(q))));
+}
+function settings(r){
+  const c=S.config, t=c.tune, m=c.code;
+  const panel=(name,rows)=>`<article class="panel"><h2>${name}</h2><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></article>`;
+  set("settings",`<div class="grid">${panel("Surveillance",[
+    ["Profil",c.name],["Échantillonnage",dur(c.sample_s)],["Seuil processeur",c.cpu+" %"],["Seuil mémoire",c.ram+" %"],["Seuil disque",c.disk+" · "+c.disk_pct+" %"],
+    ["Processus",c.process||"Non configuré"],...(c.process?[["Instances",r.processes],["Mémoire RSS",fmt(r.rss)+" Mio"],["Seuil RSS",c.rss_mb?c.rss_mb+" Mio":"Inactif"],["Threads",r.threads]]:[]),
+    ["Journal",c.log_file||"Non configuré"],...(c.log_file?[["Erreurs sur la période",r.errors]]:[])])}
+    ${panel("Validation",[
+      ["Projet",c.project||"Aucun"],["Commande",c.command||"Aucune"],["Intervalle des tests",dur(c.test_every_s)],["Délai par essai",dur(c.timeout_s)],
+      ["Environnement",c.sandbox==="copy"?"Copie temporaire":"Bubblewrap"],["Méthode",t?"Optimisation bayésienne":m?"Ollama · "+m.model:"Tests seuls"],
+      ...(t||m?[["Cible",(t||m).file],["Essais maximum",(t||m).max_trials]]:[]),...(t?[["Valeurs de "+t.key,t.values.join(", ")]]:[]),["Application","Validation manuelle"]])}</div>
+    <article class="panel guide"><h2>Configurer un projet Linux</h2>
+    <p>Les commandes et les chemins proviennent du profil JSON local. Pour changer les seuils ou les tests, modifiez le profil dans votre éditeur, puis relancez l’agent.</p>
+    <pre>python3 Vigie.pyz init ~/mon-projet make test
+python3 Vigie.pyz watch -c ~/mon-projet/.vigie.json</pre>
+    <p>Utilisez des projets de confiance. Les tests en mode copie disposent des droits de votre utilisateur. Le mode de correction de code impose Bubblewrap.</p>
+    <h3>Fonctionnement du modèle local</h3><p>Le modèle k-NN compare chaque mesure à ses cinq voisines les plus proches. La jauge indique une distance, sans unité. Deux écarts consécutifs déclenchent une alerte. Les projections de saturation utilisent une régression linéaire et restent indicatives.</p></article>`);
+}
+function render(){
+  if(!S)return;
+  const r=S.rows.at(-1), c=S.config;
+  set("nav",Object.keys(labels).map(k=>`<button data-tab="${k}" aria-current="${k===tab?"page":"false"}" class="${k===tab?"active":""}">${icon(k)}${labels[k]}</button>`).join(""));
+  for(const k in labels)$(k).hidden=k!==tab;
+  $("title").textContent=labels[tab];
+  set("mode",(S.demo?tag("purple","Démo"):"")+(offline?" "+tag("blue","Rapport"):""));
+  set("live",dot(offline?"info":stale?"critical":"green",true)+(offline?"Hors ligne":stale?"Déconnecté":"Agent actif"));
+  set("subtitle",icon("server")+esc(S.host.name)+sep+"Linux "+esc(S.host.kernel)+sep+esc(S.host.arch)+sep+(offline?day(S.now)+" · "+timer(S.now):`Mesure toutes les ${c.sample_s} s`));
+  set("actions",offline||!c.command?"":btn(S.paused?"resume":"pause",S.paused?"Reprendre":"Pause",S.paused?"cycle":"pause","",stale)+
+    (S.running?btn("cancel","Interrompre","stop","",stale):btn("run","Lancer un cycle","play","primary",stale)));
+  $("notice").hidden=!(stale||!r||S.alerts.some(a=>a.level==="critical"));
+  if(!$("notice").hidden)$("notice").textContent=stale?"Connexion interrompue. Les mesures affichées sont les dernières reçues.":!r?"Mesures indisponibles. Consultez le journal.":S.alerts.filter(a=>a.level==="critical").map(a=>a.message).join(" · ");
+  if(tab==="overview"){
+    if(r){cards(r);legend();plot();intelligence(r)}
+    summary();set("recent",events(S.events.slice(0,4),true));
+  }
+  if(tab==="lab")lab();
+  if(tab==="log")logs();
+  if(tab==="settings")settings(r||{});
+  set("foot",`Vigie ${esc(S.host.version)} &nbsp;·&nbsp; ${offline?"Rapport local":c.command?S.paused?"Tests en pause · surveillance active":S.running?"Cycle en cours":"Prochain cycle dans "+dur(Math.max(0,Math.ceil(S.due-now()))):"Surveillance seule"}`);
+}
+
+function save(name,bytes,type){
+  let a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+async function request(path,data){
+  const res=await fetch(path,{method:data?"POST":"GET",headers:{"Authorization":"Bearer "+token,
+    "Content-Type":"application/json"},body:data?JSON.stringify(data):undefined,cache:"no-store",signal:AbortSignal.timeout(12000)});
+  if(!res.ok)throw Error((await res.json()).error||"La requête a échoué.");
+  return res;
+}
+async function refresh(force=false){
+  if(offline||(!force&&fetching))return;
+  const id=++seq;fetching=true;
+  try{
+    const result=await (await request("/state")).json();
+    if(id===seq){S=result;stale=false;render()}
+  }catch(e){
+    if(id!==seq)return;
+    stale=true;
+    if(S)render();
+    else{
+      $("notice").textContent="Session indisponible. Ouvrez le lien complet indiqué par Vigie dans le terminal.";
+      $("notice").hidden=false;$("overview").hidden=true;set("live",dot("critical")+"Déconnecté");
+    }
+  }finally{if(id===seq)fetching=false}
+}
+function confirmAction(title,text,label){
+  $("question").textContent=title;$("detail").textContent=text;$("accept").textContent=label;
+  const d=$("dialog");d.returnValue="cancel";d.showModal();
+  return new Promise(resolve=>d.onclose=()=>resolve(d.returnValue==="yes"));
+}
+async function action(key){
+  if(key==="theme"){theme(!document.documentElement.classList.contains("light"));return}
+  if(!S||busy)return;
+  busy=true;
+  try{
+    if(key==="json"){save("vigie.json",JSON.stringify(S,null,2),"application/json");return}
+    if(key==="diff"){save("vigie.diff",S.patch.diff+"\n","text/plain");return}
+    if(offline)return;
+    if(key==="export"){
+      let html=await (await request("/report")).text();save("vigie-rapport.html",html,"text/html");return
+    }
+    const p=key==="rollback"?S.undo:S.patch;
+    if(key==="apply"&&!await confirmAction("Appliquer la modification ?",`Le fichier ${p.file} sera remplacé ${S.demo?"dans le banc temporaire":"dans "+S.config.project}. Les tests seront relancés. La sauvegarde précédente sera remplacée.`,"Appliquer"))return;
+    if(key==="rollback"&&!await confirmAction("Restaurer la sauvegarde ?",`Le fichier ${p.file} retrouvera sa version précédente. Les tests seront relancés.`,"Restaurer"))return;
+    if(key==="reject"&&!await confirmAction("Écarter la proposition ?","Le fichier restera intact. Un cycle manuel permettra de refaire la recherche.","Écarter"))return;
+    await request("/action",{action:key,id:p?.id});
+    toast(({apply:"Modification appliquée. Nouvelle vérification…",reject:"Proposition écartée.",rollback:"Fichier restauré.",run:"Cycle lancé.",pause:"Tests automatiques en pause. La surveillance continue.",resume:"Tests automatiques réactivés.",cancel:"Interruption demandée."})[key]);
+    await refresh(true);
+  }catch(e){toast(e.message)}
+  finally{busy=false}
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-tab],[data-do],[data-range],[data-curve]");if(!b||b.disabled)return;
+  const d=b.dataset;
+  if(d.tab)pick(d.tab);
+  else if(d.do)action(d.do);
+  else if(d.range){range=+d.range;legend();plot()}
+  else if(d.curve){
+    if(visible.has(d.curve)){if(visible.size===1){toast("Gardez au moins une courbe visible.");return}visible.delete(d.curve)}
+    else visible.add(d.curve);
+    legend();plot();
+  }
+});
+document.addEventListener("keydown",e=>{
+  if(e.target.matches('[role="button"][data-tab]')&&["Enter"," "].includes(e.key)){e.preventDefault();e.target.click()}
+});
+$("search").addEventListener("input",logs);$("severity").addEventListener("change",logs);
+$("runSelect").addEventListener("change",details);
+new ResizeObserver(plot).observe($("plot"));
+if(offline){S=JSON.parse($("snapshot").textContent);render()}
+else{
+  refresh();setInterval(()=>{if(!document.hidden)refresh()},1500);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
+}
+})();
+</script></body></html>

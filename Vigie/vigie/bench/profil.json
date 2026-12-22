@@ -1,0 +1,14 @@
+{
+  "name": "Acquisition de trames",
+  "project": ".",
+  "sample_s": 2,
+  "test_every_s": 120,
+  "timeout_s": 10,
+  "command": ["python3", "essai.py"],
+  "tune": {
+    "file": "capture.json",
+    "key": "capacite",
+    "values": [16, 24, 32, 40, 48, 56, 64],
+    "max_trials": 6
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Poste de développement",
+  "sample_s": 3,
+  "disk": "/",
+  "cpu": 90,
+  "ram": 88,
+  "disk_pct": 90,
+  "process": "",
+  "rss_mb": 0,
+  "log_file": ""
+}

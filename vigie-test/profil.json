@@ -1,0 +1,5 @@
+{
+    "name": "Test Watchdog",
+    "sample_s": 1,
+    "log_file": "app.log"
+}

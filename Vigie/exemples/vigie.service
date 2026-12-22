@@ -1,0 +1,14 @@
+[Unit]
+Description=Vigie Linux - surveillance de la session utilisateur
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.local/lib/vigie/Vigie.pyz watch --headless -c %h/.config/vigie/systeme.json
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=yes
+Nice=10
+
+[Install]
+WantedBy=default.target
