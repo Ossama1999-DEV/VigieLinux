@@ -149,7 +149,40 @@ function events(items,compact=false){
     ${compact?"":`<div class="small">${esc(e.detail||level[e.level])}</div>`}</div>
     <time>${compact?"":day(e.t)+" "}${timer(e.t)}</time></div>`).join("")||'<p class="empty">Aucun événement pour ce filtre.</p>';
 }
+function showBoard(){
+  const b=S.board, f=b.data;
+  $("board").hidden=false;
+  const [col,title]=stale?["warning","Affichage figé"]:b.status==="ok"?["green","En ligne"]:
+    b.status==="lost"?["critical","Liaison perdue"]:["warning","En attente"];
+  const rows=[
+    ["Dernier message valide", f?fmt(b.age)+" s":"—"],
+    ["Messages valides",fmt(b.frames)],
+    ["Mémoire libre du tas", f?fmt(f.heap/1024,1)+" Kio":"—"],
+    ["Temps depuis le démarrage",f?dur(Math.floor(f.uptime_ms/1000)):"—"]
+  ];
+  const source=b.simulated?"Simulation · "+b.source:f?.test?"USB · scénario de test "+f.test:"USB série";
+  $("board").dataset.level=col;
+  set("board",`<div class="heading"><h2>ESP32 · ${esc(source)}</h2>${tag(col,title)}</div>
+    <div class="tele">${rows.map(([key,v])=>`<div><div class="small">${key}</div><strong>${esc(v)}</strong></div>`).join("")}</div>
+    <p class="small">${b.status==="lost"&&f?"Dernières mesures connues. ":""}${esc(b.note||b.source)}</p>`);
+}
+function boardInfo(){
+  const b=S.board;
+  return `<div class="guide"><h3>${esc(b.source)}</h3><p>${esc(b.description)}</p>
+    <p>Après ${b.deadline} secondes sans nouveau message valide, Vigie signale la perte de liaison. Seule la réception d’un nouveau message valide rétablit l’état normal.</p>
+    <p>${b.simulated?"Les données de la carte sont simulées. Les mesures de la machine Linux sont réelles.":"Les données arrivent par USB. Les autres courbes décrivent la machine Linux."}</p></div>`;
+}
+function boardDetails(){
+  const b=S.board, f=b.data;
+  const rows=[["Dernière trame valide",f?fmt(b.age)+" s":"—"],["Messages valides",b.frames],
+    ["Mémoire libre",f?fmt(f.heap/1024,1)+" Kio":"—"],["Mode",b.simulated?"Simulation":f?.test?"Test USB "+f.test:"USB série"],
+    ["Dernier numéro reçu",f?.seq??"—"],["Cause du démarrage (code ESP-IDF)",f?.reset??"—"],
+    ["Redémarrages possibles",b.restarts],["Trames illisibles",b.invalid],["Doublons",b.duplicates]];
+  return `<article class="panel"><h2>Réception ESP32</h2><dl>${rows.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></article>
+    <article class="panel guide">${boardInfo()}<p>${esc(b.note)}</p></article>`;
+}
 function systemOnly(){
+  if(S.board)return boardInfo();
   return `<div class="guide"><h3>Surveillance système seule</h3><p>Pour tester un logiciel, créez un profil depuis le terminal. Remplacez le chemin et la commande par ceux de votre projet.</p>
     <pre>python3 Vigie.pyz init ~/mon-projet make test
 python3 Vigie.pyz watch -c ~/mon-projet/.vigie.json</pre></div>`;
@@ -205,6 +238,11 @@ function details(){
   set("steps",(note?`<p class="small">${esc(note)}</p>`:"")+(steps.length?line+html:'<p class="empty">Aucun essai à afficher.</p>'));
 }
 function lab(){
+  if(S.board){
+    $("runs").hidden=true;
+    set("labInfo",boardDetails());
+    return;
+  }
   if(!S.config.command){set("labInfo",`<article class="panel">${systemOnly()}</article>`);$("runs").hidden=true;return}
   $("runs").hidden=false;
   set("labInfo",`<article class="panel">${status()}<p class="small">${esc(S.config.project)} · <code>${esc(S.config.command)}</code></p></article>`);
@@ -219,7 +257,10 @@ function lab(){
 }
 function logs(){
   set("count",tag(S.alerts.length?"warning":"green",S.alerts.length+" en cours"));
-  let hints={"host/cpu":"Vérifiez les processus qui consomment du temps CPU.",
+  let hints={"board/offline":S.demo?"Scénario simulé, reprise automatique.":"Vérifiez le port USB et la progression du firmware.",
+    "board/invalid":"Vérifiez le format VIGIE1 et la vitesse du port série.",
+    "board/heap":"Vérifiez les allocations et la limite de mémoire libre.",
+    "host/cpu":"Vérifiez les processus qui consomment du temps CPU.",
     "host/ram":"Comparez la mémoire disponible avec la consommation des processus.",
     "host/disk":"Vérifiez la croissance des journaux et des artefacts de compilation.",
     "host/rss":"Vérifiez la mémoire résidente du processus à charge comparable.",
@@ -235,6 +276,18 @@ function logs(){
 function settings(r){
   const c=S.config, t=c.tune, m=c.code;
   const panel=(name,rows)=>`<article class="panel"><h2>${name}</h2><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></article>`;
+  if(S.board){
+    const b=S.board;
+    set("settings",`<div class="grid">${panel("Liaison ESP32",[
+      ["Entrée",b.source],["Protocole","VIGIE1 · JSON"],["Liaison",b.simulated?"Simulation":"115 200 bauds · 8N1"],
+      ["Cadence prévue","1 message par seconde"],["Délai de silence",b.deadline+" s"],
+      ["Seuil mémoire",b.heap_kib?b.heap_kib+" Kio":"Désactivé"]])}
+      ${panel("Seuils Linux",[["Processeur",c.cpu+" %"],["Mémoire",c.ram+" %"],["Disque",c.disk+" · "+c.disk_pct+" %"]])}</div>
+      <article class="panel guide"><h2>Détection des anomalies</h2>
+      <p>Le modèle k-NN analyse uniquement les ressources Linux. Sur la carte, trois mesures consécutives sous le seuil de mémoire libre déclenchent une alerte. Elle prend fin à 110 % du seuil.</p>
+      <p>Pour régler le seuil au lancement, utilisez <code>--heap-kib 32</code>. La valeur 0 désactive cette alerte.</p></article>`);
+    return;
+  }
   set("settings",`<div class="grid">${panel("Surveillance",[
     ["Profil",c.name],["Échantillonnage",dur(c.sample_s)],["Seuil processeur",c.cpu+" %"],["Seuil mémoire",c.ram+" %"],["Seuil disque",c.disk+" · "+c.disk_pct+" %"],
     ["Processus",c.process||"Non configuré"],...(c.process?[["Instances",r.processes],["Mémoire RSS",fmt(r.rss)+" Mio"],["Seuil RSS",c.rss_mb?c.rss_mb+" Mio":"Inactif"],["Threads",r.threads]]:[]),
@@ -253,6 +306,11 @@ python3 Vigie.pyz watch -c ~/mon-projet/.vigie.json</pre>
 function render(){
   if(!S)return;
   const r=S.rows.at(-1), c=S.config;
+  if(S.board){
+    labels.lab="Liaison ESP32";
+    $("analysisTitle").textContent="Anomalies Linux";
+    $("labTitle").textContent=S.board.simulated?"Scénario du banc":"Supervision série";
+  }
   set("nav",Object.keys(labels).map(k=>`<button data-tab="${k}" aria-current="${k===tab?"page":"false"}" class="${k===tab?"active":""}">${icon(k)}${labels[k]}</button>`).join(""));
   for(const k in labels)$(k).hidden=k!==tab;
   $("title").textContent=labels[tab];
@@ -264,6 +322,7 @@ function render(){
   $("notice").hidden=!(stale||!r||S.alerts.some(a=>a.level==="critical"));
   if(!$("notice").hidden)$("notice").textContent=stale?"Connexion interrompue. Les mesures affichées sont les dernières reçues.":!r?"Mesures indisponibles. Consultez le journal.":S.alerts.filter(a=>a.level==="critical").map(a=>a.message).join(" · ");
   if(tab==="overview"){
+    if(S.board)showBoard();
     if(r){cards(r);legend();plot();intelligence(r)}
     summary();set("recent",events(S.events.slice(0,4),true));
   }
@@ -346,7 +405,7 @@ $("runSelect").addEventListener("change",details);
 new ResizeObserver(plot).observe($("plot"));
 if(offline){S=JSON.parse($("snapshot").textContent);render()}
 else{
-  refresh();setInterval(()=>{if(!document.hidden)refresh()},1500);
+  refresh().then(()=>setInterval(()=>{if(!document.hidden)refresh()},S?.board?1000:1500));
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
 }
 })();

@@ -37,6 +37,16 @@ def arguments(argv):
         p.add_argument("--headless", action="store_true", help="service sans interface, événements JSON sur stdout")
         p.add_argument("--once", action="store_true", help="un cycle, sortie JSON, puis arrêt")
         p.add_argument("--report", metavar="FICHIER.html", help="rapport autonome du cycle avec --once")
+    from .scenarios import CASES
+    lab = sub.add_parser("esp32", help="superviser une carte USB ou un scénario simulé")
+    source = lab.add_mutually_exclusive_group(required=True)
+    source.add_argument("--usb", metavar="PORT", help="port série de la carte, ex. /dev/ttyUSB0")
+    source.add_argument("--scenario", choices=CASES, help="scénario à simuler sans carte")
+    source.add_argument("--check", action="store_true", help="vérifier les six scénarios sans attendre")
+    lab.add_argument("--heap-kib", type=int, default=32, help="seuil mémoire ESP32 en Kio, 0 désactive")
+    lab.add_argument("--port", type=int, default=8765, help="port HTTP local")
+    lab.add_argument("--headless", action="store_true", help="événements JSON sans serveur HTTP")
+    lab.set_defaults(once=False, report=None, no_browser=True)
     init = sub.add_parser("init", help="créer un profil .vigie.json sans écraser un profil existant")
     init.add_argument("project", help="répertoire du projet")
     init.add_argument("command", nargs=argparse.REMAINDER, help="commande et arguments, par défaut make test")
@@ -55,14 +65,24 @@ def main(argv=None):
     config.require(0 <= args.port <= 65535, "Port invalide.")
     config.require(not args.report or args.once, "--report nécessite --once.")
     with contextlib.ExitStack() as stack:
-        demo = args.mode == "demo"
-        if demo:
-            dest = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="vigie-demo-")))
-            cfg = demo_config(dest)
-        else:
-            cfg = config.load(args.config)
         config.require(not (args.once and args.headless), "Choisir --once ou --headless.")
-        engine = Engine(cfg, demo=demo, emit=args.headless)
+        if args.mode == "esp32":
+            from .esp32 import BoardEngine, USB
+            from .scenarios import Simulation, check
+            config.require(0 <= args.heap_kib <= 4194303, "Seuil mémoire invalide.")
+            if args.check:
+                return check()
+            source = Simulation(args.scenario) if args.scenario else USB(args.usb)
+            engine = BoardEngine(source, args.heap_kib, emit=args.headless)
+        else:
+            demo = args.mode == "demo"
+            if demo:
+                dest = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="vigie-demo-")))
+                cfg = demo_config(dest)
+            else:
+                cfg = config.load(args.config)
+            engine = Engine(cfg, demo=demo, emit=args.headless)
+        cfg = engine.cfg
         stack.callback(engine.close)
         time.sleep(.25)
         engine.sample()
